@@ -1,0 +1,87 @@
+version: "3.9"
+
+services:
+  pg_community:
+    image: postgres:16
+    container_name: pg_community
+    environment:
+      POSTGRES_DB: community
+      POSTGRES_USER: odoo
+      POSTGRES_PASSWORD: odoo
+    volumes:
+      - pgdata-community:/var/lib/postgresql/data
+
+  redis_community:
+    image: redis:alpine
+    container_name: redis_community
+
+  odoo_community:
+    image: odoo:18.0
+    container_name: odoo_community
+    depends_on:
+      - pg_community
+      - redis_community
+    environment:
+      HOST: pg_community
+      USER: odoo
+      PASSWORD: odoo
+    volumes:
+      - odoo-community-data:/var/lib/odoo
+      - ./community/extra-addons:/mnt/extra-addons
+      - ./community/odoo.conf:/etc/odoo/odoo.conf
+    ports:
+      - "8069:8069"
+
+  pg_enterprise:
+    image: postgres:16
+    container_name: pg_enterprise
+    environment:
+      POSTGRES_DB: enterprise
+      POSTGRES_USER: odoo
+      POSTGRES_PASSWORD: odoo
+    volumes:
+      - pgdata-enterprise:/var/lib/postgresql/data
+
+  redis_enterprise:
+    image: redis:alpine
+    container_name: redis_enterprise
+
+  odoo_enterprise:
+    build:
+      context: ./enterprise
+      dockerfile: Dockerfile
+    container_name: odoo_enterprise
+    depends_on:
+      - pg_enterprise
+      - redis_enterprise
+    environment:
+      HOST: pg_enterprise
+      USER: odoo
+      PASSWORD: odoo
+    volumes:
+      - odoo-enterprise-data:/var/lib/odoo
+      - ./enterprise/addons:/mnt/enterprise-addons
+      - ./enterprise/extra-addons:/mnt/extra-addons
+      - ./enterprise/odoo.conf:/etc/odoo/odoo.conf
+    ports:
+      - "8070:8069"
+
+  nginx_proxy:
+    image: nginx:alpine
+    container_name: nginx_proxy
+    ports:
+      - "80:80"
+      - "443:443"
+    volumes:
+      - ./conf.d:/etc/nginx/conf.d
+      - ./certs:/etc/ssl/certs
+      - ./private:/etc/ssl/private
+    depends_on:
+      - odoo_community
+      - odoo_enterprise
+
+volumes:
+  odoo-community-data:
+  pgdata-community:
+  odoo-enterprise-data:
+  pgdata-enterprise:

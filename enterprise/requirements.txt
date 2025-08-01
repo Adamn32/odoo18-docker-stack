@@ -1,0 +1,14 @@
+google-auth
+firebase-admin
+pyOpenSSL
+qrcode
+ofxparse
+ldap3
+phonenumbers
+xlrd
+openpyxl
+requests-oauthlib
+google-api-python-client
+IMAPClient
+numpy
+pandas
